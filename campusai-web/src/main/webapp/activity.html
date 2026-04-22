@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园活动管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        .header { background: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { color: #333; }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .btn-primary { background: #409eff; color: #fff; }
+        .btn-primary:hover { background: #66b1ff; }
+        .btn-success { background: #67c23a; color: #fff; }
+        .btn-danger { background: #f56c6c; color: #fff; }
+        .table-container { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #fafafa; color: #666; font-weight: 600; }
+        tr:hover { background: #f5f7fa; }
+        .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+        .status-1 { background: #e6f7ff; color: #1890ff; }
+        .status-2 { background: #f6ffed; color: #52c41a; }
+        .status-3 { background: #fff2e8; color: #fa541c; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 30px; border-radius: 8px; width: 500px; max-width: 90%; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #333; font-weight: 500; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .form-group textarea { height: 100px; resize: vertical; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .close-btn { position: absolute; right: 15px; top: 15px; cursor: pointer; font-size: 20px; color: #999; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>校园活动管理</h1>
+        <div>
+            <button class="btn btn-primary" onclick="showPublishModal()">发布活动</button>
+            <button class="btn btn-success" style="margin-left: 10px;" onclick="loadActivities()">刷新列表</button>
+        </div>
+    </div>
+    <div class="table-container">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>活动名称</th>
+                <th>活动类型</th>
+                <th>开始时间</th>
+                <th>结束时间</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="activityList">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 发布活动弹窗 -->
+<div class="modal" id="publishModal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closePublishModal()">&times;</span>
+        <h2 style="margin-bottom: 20px;">发布活动</h2>
+        <div class="form-group">
+            <label>活动名称</label>
+            <input type="text" id="actName" placeholder="请输入活动名称">
+        </div>
+        <div class="form-group">
+            <label>活动类型</label>
+            <select id="actType">
+                <option value="1">讲座</option>
+                <option value="2">比赛</option>
+                <option value="3">社团活动</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>开始时间</label>
+            <input type="datetime-local" id="actStartTime">
+        </div>
+        <div class="form-group">
+            <label>结束时间</label>
+            <input type="datetime-local" id="actEndTime">
+        </div>
+        <div class="form-group">
+            <label>封面图片</label>
+            <input type="file" id="actCoverFile" accept="image/*" onchange="previewCover()">
+            <img id="coverPreview" style="width:100%;max-height:200px;object-fit:cover;margin-top:10px;display:none;">
+        </div>
+        <div class="form-group">
+            <label>活动详情</label>
+            <textarea id="actContent" placeholder="请输入活动详情"></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closePublishModal()">取消</button>
+            <button class="btn btn-primary" onclick="publishActivity()">发布</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+    const token = localStorage.getItem('campusai_token');
+    let coverFile = null;
+
+    axios.interceptors.request.use(config => {
+        if (token) config.headers.Authorization = token;
+        return config;
+    });
+
+    function loadActivities() {
+        axios.get('/activity/hot/list').then(res => {
+            const list = res.data.data || [];
+            const tbody = document.getElementById('activityList');
+            tbody.innerHTML = list.map(act => {
+                const statusText = {1: '未开始', 2: '报名中', 3: '已结束'}[act.status] || '未知';
+                const startTime = act.startTime || '';
+                const endTime = act.endTime || '';
+                return `<tr>
+                    <td>${act.id}</td>
+                    <td>${act.name}</td>
+                    <td>${{1: '讲座', 2: '比赛', 3: '社团活动'}[act.type]}</td>
+                    <td>${startTime}</td>
+                    <td>${endTime}</td>
+                    <td><span class="status status-${act.status}">${statusText}</span></td>
+                    <td>
+                        <button class="btn btn-primary" onclick="viewDetail(${act.id})" style="padding:5px 10px;font-size:12px;">详情</button>
+                        <button class="btn btn-danger" onclick="deleteActivity(${act.id})" style="padding:5px 10px;font-size:12px;margin-left:5px;">删除</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }).catch(err => {
+            alert('加载失败: ' + (err.response?.data?.message || err.message));
+        });
+    }
+
+    function showPublishModal() {
+        document.getElementById('publishModal').style.display = 'block';
+    }
+
+    function closePublishModal() {
+        document.getElementById('publishModal').style.display = 'none';
+        clearForm();
+    }
+
+    function clearForm() {
+        document.getElementById('actName').value = '';
+        document.getElementById('actType').value = '1';
+        document.getElementById('actStartTime').value = '';
+        document.getElementById('actEndTime').value = '';
+        document.getElementById('actCoverFile').value = '';
+        document.getElementById('coverPreview').style.display = 'none';
+        document.getElementById('actContent').value = '';
+        coverFile = null;
+    }
+
+    function previewCover() {
+        const fileInput = document.getElementById('actCoverFile');
+        const preview = document.getElementById('coverPreview');
+        if (fileInput.files && fileInput.files[0]) {
+            coverFile = fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        }
+    }
+
+    function publishActivity() {
+        const name = document.getElementById('actName').value;
+        const type = parseInt(document.getElementById('actType').value);
+        const startTime = document.getElementById('actStartTime').value;
+        const endTime = document.getElementById('actEndTime').value;
+        const content = document.getElementById('actContent').value;
+
+        if (!name || !startTime || !endTime) {
+            alert('请填写完整信息');
+            return;
+        }
+
+        if (!coverFile) {
+            alert('请选择封面图片');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', coverFile);
+
+        axios.post('/upload/image', formData, {
+            headers: {'Content-Type': 'multipart/form-data'}
+        }).then(uploadRes => {
+            const imageUrl = uploadRes.data.data;
+
+            const data = {
+                name: name,
+                type: type,
+                startTime: startTime.replace('T', ' ') + ':00',
+                endTime: endTime.replace('T', ' ') + ':00',
+                coverImage: imageUrl,
+                content: content
+            };
+
+            axios.post('/activity/publish', data).then(res => {
+                if (res.data.code === 200) {
+                    alert(res.data.msg);
+                    closePublishModal();
+                    loadActivities();
+                } else {
+                    alert(res.data.msg);
+                }
+            }).catch(err => {
+                alert('发布失败: ' + (err.response?.data?.msg || err.message));
+            });
+        }).catch(err => {
+            alert('图片上传失败: ' + (err.response?.data?.msg || err.message));
+        });
+    }
+
+    function register(activityId) {
+        axios.post('/activity/register', null, { params: { activityId } }).then(res => {
+            alert(res.data.msg);
+            loadActivities();
+        }).catch(err => {
+            alert('报名失败: ' + (err.response?.data?.msg || err.message));
+        });
+    }
+
+    function deleteActivity(id) {
+        if (!confirm('确定要删除这个活动吗？')) return;
+        axios.get('/activity/delete/' + id).then(res => {
+            alert(res.data.msg);
+            loadActivities();
+        }).catch(err => {
+            alert('删除失败: ' + (err.response?.data?.msg || err.message));
+        });
+    }
+
+    function viewDetail(id) {
+        window.open('activity-detail.html?id=' + id, '_blank');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadActivities();
+    });
+</script>
+</body>
+</html>

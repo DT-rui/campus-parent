@@ -1,0 +1,19 @@
+## 服务器端口
+#server:
+#  port: 8081  # 你现在用的8081，保持不变
+#
+## 数据库配置
+#spring:
+#  datasource:
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+#    url: jdbc:mysql://localhost:3306/campusai?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8
+#    username: root
+#    password: dtr20051017  # 改成你自己的数据库密码
+#
+## MyBatis配置（核心：开启驼峰映射，解决seatNo显示null/-的问题）
+#mybatis:
+#  mapper-locations: classpath:mapper/*.xml
+#  type-aliases-package: com.campusai.entity
+#  configuration:
+#    map-underscore-to-camel-case: true  # 🔥 开启这个，seat_no自动映射seatNo
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

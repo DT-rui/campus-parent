@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>报表导出 - 校园智慧服务平台</title>
+    <script src="axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        .back-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .back-btn:hover {
+            background: #5568d3;
+        }
+
+        .report-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+        }
+
+        .report-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .report-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .report-info {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        .report-info ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .report-info li {
+            margin-bottom: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .form-group input[type="month"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="month"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .export-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .export-btn:active {
+            transform: translateY(0);
+        }
+
+        .export-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 报表导出中心</h1>
+            <a href="stat-dashboard.html" class="back-btn">← 返回数据大屏</a>
+        </div>
+
+        <div class="report-cards">
+            <!-- 月度运营报表 -->
+            <div class="report-card">
+                <div class="icon"></div>
+                <span class="badge">Excel 导出</span>
+                <h2>月度运营报表</h2>
+                <div class="report-info">
+                    <p>导出指定月份的商家运营数据，包含：</p>
+                    <ul>
+                        <li>商家名称</li>
+                        <li>总营收金额</li>
+                        <li>订单数量</li>
+                        <li>退款数量</li>
+                        <li>退款率</li>
+                    </ul>
+                </div>
+                <div class="form-group">
+                    <label for="month">选择月份：</label>
+                    <input type="month" id="month" />
+                </div>
+                <button class="export-btn" onclick="exportMonthlyReport()">
+                    导出 Excel 报表
+                </button>
+            </div>
+
+            <!-- 活动报名统计报表 -->
+            <div class="report-card">
+                <div class="icon">📋</div>
+                <span class="badge">PDF 导出</span>
+                <h2>活动报名统计报表</h2>
+                <div class="report-info">
+                    <p>导出所有活动的报名统计数据，包含：</p>
+                    <ul>
+                        <li>活动名称</li>
+                        <li>活动类型（学术讲座/文艺演出/体育竞赛等）</li>
+                        <li>报名人数</li>
+                        <li>活动状态（草稿/已发布/已结束等）</li>
+                    </ul>
+                </div>
+                <button class="export-btn" onclick="exportActivityReport()" style="margin-top: 30px;">
+                    导出 PDF 报表
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        axios.defaults.baseURL = '/api';
+
+        const token = localStorage.getItem('token');
+        if (token) {
+            axios.defaults.headers.common['Authorization'] = token;
+        }
+
+        const monthInput = document.getElementById('month');
+        const now = new Date();
+        const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        monthInput.value = currentMonth;
+
+        function exportMonthlyReport() {
+            const month = monthInput.value;
+            if (!month) {
+                alert('请选择月份！');
+                return;
+            }
+
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '导出中...';
+
+            axios({
+                url: '/report/export-monthly-operation',
+                method: 'GET',
+                params: { month: month },
+                responseType: 'blob'
+            }).then(response => {
+                const url = window.URL.createObjectURL(new Blob([response.data]));
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', `月度运营报表_${month}.xlsx`);
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+                
+                btn.disabled = false;
+                btn.textContent = '导出 Excel 报表';
+            }).catch(error => {
+                console.error('导出失败:', error);
+                alert('导出失败，请稍后重试！');
+                btn.disabled = false;
+                btn.textContent = '导出 Excel 报表';
+            });
+        }
+
+        function exportActivityReport() {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '导出中...';
+
+            axios({
+                url: '/report/export-activity-registration',
+                method: 'GET',
+                responseType: 'blob'
+            }).then(response => {
+                const url = window.URL.createObjectURL(new Blob([response.data]));
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', '活动报名统计报表.pdf');
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+                
+                btn.disabled = false;
+                btn.textContent = '导出 PDF 报表';
+            }).catch(error => {
+                console.error('导出失败:', error);
+                alert('导出失败，请稍后重试！');
+                btn.disabled = false;
+                btn.textContent = '导出 PDF 报表';
+            });
+        }
+    </script>
+</body>
+</html>

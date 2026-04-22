@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的报名记录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .header h1 { color: #333; }
+        .registration-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .registration-card { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .registration-card .info { padding: 20px; border-left: 3px solid #409eff; }
+        .registration-card h3 { margin-bottom: 12px; color: #333; font-size: 18px; }
+        .registration-card .meta { color: #666; font-size: 14px; margin-bottom: 8px; }
+        .registration-card .status { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+        .status-1 { background: #e6f7ff; color: #1890ff; }
+        .status-2 { background: #f6ffed; color: #52c41a; }
+        .status-3 { background: #fff2e8; color: #fa541c; }
+        .register-time { color: #999; font-size: 13px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
+        .empty-tip { text-align: center; padding: 60px 20px; color: #999; background: #fff; border-radius: 8px; }
+        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; background: #409eff; color: #fff; text-decoration: none; display: inline-block; margin-top: 10px; }
+        .btn:hover { background: #66b1ff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>我的报名记录</h1>
+        </div>
+        <div id="registrationGrid"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        const token = localStorage.getItem('campusai_token');
+
+        window.onload = function() {
+            if (!token) {
+                alert('请先登录');
+                window.location.href = 'login.html';
+                return;
+            }
+            loadRegistrations();
+        };
+
+        function loadRegistrations() {
+            axios.get('/activity/my-registrations', {
+                headers: { 'Authorization': token }
+            }).then(res => {
+                const list = res.data.data || [];
+                const grid = document.getElementById('registrationGrid');
+
+                if (list.length === 0) {
+                    grid.innerHTML = '<div class="empty-tip"><h3>暂无报名记录</h3><p style="margin-top: 10px;">快去报名感兴趣的活动吧！</p><a href="hot-activity.html" class="btn" style="margin-top: 20px;">浏览热门活动</a></div>';
+                    return;
+                }
+
+                grid.innerHTML = '<div class="registration-grid">' + list.map(reg => {
+                    const statusText = {1: '未开始', 2: '报名中', 3: '已结束'}[reg.activityStatus] || '未知';
+                    const registerTime = reg.registerTime || '';
+                    const startTime = reg.startTime || '-';
+                    const endTime = reg.endTime || '-';
+                    const activityName = reg.activityName || '未知活动';
+                    const activityType = {1: '讲座', 2: '比赛', 3: '社团活动'}[reg.activityType] || '未知';
+                    const statusClass = reg.activityStatus ? `status-${reg.activityStatus}` : '';
+                    return `<div class="registration-card">
+                        <div class="info">
+                            <h3>${activityName}</h3>
+                            <div class="meta">🏷️ ${activityType}</div>
+                            <div class="meta">📅 ${startTime} - ${endTime}</div>
+                            <span class="${statusClass ? `status ${statusClass}` : ''}">${statusText}</span>
+                            <div class="register-time">报名时间：${registerTime}</div>
+                            <a href="activity-detail.html?id=${reg.activityId}&from=my-registrations.html" class="btn">查看详情</a>
+                        </div>
+                    </div>`;
+                }).join('') + '</div>';
+            }).catch(err => {
+                document.getElementById('registrationGrid').innerHTML = '<div class="empty-tip">加载失败：' + (err.response?.data?.msg || err.message) + '</div>';
+            });
+        }
+    </script>
+</body>
+</html>

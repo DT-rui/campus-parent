@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>在线预约 - CampusAI</title>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <link href="https://unpkg.com/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/fullcalendar@5.11.3/main.min.js"></script>
+    <script src="https://unpkg.com/fullcalendar@5.11.3/locales/zh-cn.min.js"></script>
+    <style>
+        html, body { margin: 0; padding: 20px; background: #f5f7fa; }
+        .bar { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; gap: 15px; align-items: center; }
+        select { padding: 8px; border: 1px solid #ddd; border-radius: 4px; min-width: 150px; }
+        button { background: #2d8cf0; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+        #calendar { background: #fff; padding: 15px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+<div class="bar">
+    <label>自习室</label>
+    <select id="roomId" onchange="loadSeats(); initCalendar()"></select>
+    <label>座位</label>
+    <select id="seatId"></select>
+    <button onclick="refreshCalendar()">刷新日历</button>
+</div>
+<div id="calendar"></div>
+
+<script>
+    let calendar;
+    let currentRoomId;
+
+    window.addEventListener('load', function() {
+        loadRooms();
+    });
+
+    // 加载自习室
+    function loadRooms() {
+        axios.get('/studyRoom/findAll')
+        .then(res => {
+            const list = res.data.data || [];
+            let opt = '<option value="">请选择自习室</option>';
+            list.forEach(item => {
+                opt += `<option value="${item.id}">${item.name}</option>`;
+            });
+            document.getElementById('roomId').innerHTML = opt;
+            if (list.length > 0) {
+                document.getElementById('roomId').value = list[0].id;
+                loadSeats();
+                initCalendar();
+            }
+        })
+    }
+
+    // 加载座位
+    function loadSeats() {
+        currentRoomId = document.getElementById('roomId').value;
+        if (!currentRoomId) return;
+        axios.get('/seat/findByRoomId?roomId='+currentRoomId)
+        .then(res => {
+            const list = res.data.data || [];
+            let opt = '<option value="">请选择座位</option>';
+            list.forEach(item => {
+                opt += `<option value="${item.id}">${item.seatNo}</option>`;
+            });
+            document.getElementById('seatId').innerHTML = opt;
+        })
+    }
+
+    // 初始化日历 —— 已100%修复！
+    function initCalendar() {
+        if (!currentRoomId) return;
+        if (calendar) calendar.destroy();
+
+        calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+            initialView: 'timeGridWeek',
+            locale: 'zh-cn',
+            selectable: true,
+            height: 'auto',
+            slotMinTime: '08:00:00',
+            slotMaxTime: '22:00:00',
+
+            // ======================= 🔥 核心修复：这里终于对了！=======================
+            events: function(info, successCallback) {
+                axios.get('/reservation/findByRoomId?roomId=' + currentRoomId)
+                .then(res => {
+                    let raw = res.data.data || res.data || [];
+                    let events = raw.map(item => ({
+                        id: item.id,
+                        title: "已预约",
+                        start: (item.startTime || item.start).replace(' ', 'T'),
+                        end: (item.endTime || item.end).replace(' ', 'T')
+                    }));
+                    successCallback(events);
+                }).catch(() => successCallback([]));
+            },
+            // ======================================================================
+
+            // 预约
+            select: function(info) {
+                const seatId = document.getElementById('seatId').value;
+                if (!seatId) return alert('请先选择座位！');
+
+                const startTime = info.startStr.replace('T', ' ').substring(0, 19);
+                const endTime = info.endStr.replace('T', ' ').substring(0, 19);
+
+                if (confirm('确定预约？')) {
+                    axios.post('/reservation/add', {
+                        seatId: Number(seatId),
+                        startTime: startTime,
+                        endTime: endTime,
+                        userId: 1
+                    }).then(res => {
+                        alert('预约成功');
+                        calendar.refetchEvents();
+                    });
+                }
+            },
+
+            // 取消预约
+            eventClick: function(info) {
+                if (confirm('确定取消？')) {
+                    axios.post('/reservation/cancel', { id: info.event.id })
+                    .then(res => {
+                        alert('取消成功');
+                        calendar.refetchEvents();
+                    });
+                }
+            }
+        });
+
+        calendar.render();
+    }
+
+    function refreshCalendar() {
+        if (calendar) calendar.refetchEvents();
+    }
+</script>
+</body>
+</html>

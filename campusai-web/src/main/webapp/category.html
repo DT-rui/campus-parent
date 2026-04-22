@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>分类管理</title>
+    <style>
+        * {margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑}
+        body {background:#f5f7fa;padding:20px;}
+        h1 {margin-bottom:20px}
+        .btn {padding:8px 16px;background:#2d8cf0;color:white;border:none;border-radius:5px;cursor:pointer;margin-right:6px}
+        .btn-danger {background:#f56c6c}
+        table {width:100%;border-collapse:collapse;background:white;margin-top:20px;border-radius:8px;overflow:hidden}
+        th,td {padding:12px;border:1px solid #eee;text-align:center}
+        th {background:#fafafa}
+        .modal {position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;justify-content:center;align-items:center}
+        .modal-body {background:white;padding:30px;width:500px;border-radius:10px}
+        .form-group {margin-bottom:18px}
+        .form-group label {display:block;margin-bottom:6px}
+        .form-group input {width:100%;padding:10px;border:1px solid #ddd;border-radius:5px}
+        .btn-group {display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+    </style>
+</head>
+<body>
+
+<h1>分类管理</h1>
+<button class="btn" onclick="showAdd()">新增分类</button>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>分类名</th>
+        <th>操作</th>
+    </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+</table>
+
+<div class="modal" id="modal">
+    <div class="modal-body">
+        <h3>分类信息</h3>
+        <input type="hidden" id="id">
+        <div class="form-group">
+            <label>分类名</label>
+            <input id="name">
+        </div>
+        <div class="btn-group">
+            <button class="btn" onclick="closeModal()">取消</button>
+            <button class="btn" onclick="save()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", load);
+
+    function load() {
+        axios.get("/category/list").then(res => {
+            const list = res.data.data;
+            const tbody = document.getElementById("tbody");
+            tbody.innerHTML = "";
+            list.forEach(item => {
+                tbody.innerHTML += `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>${item.name}</td>
+                    <td>
+                        <button onclick="edit(${item.id})" class="btn">修改</button>
+                        <button onclick="del(${item.id})" class="btn btn-danger">删除</button>
+                    </td>
+                </tr>`;
+            });
+        });
+    }
+
+    function showAdd() {
+        document.getElementById("id").value = "";
+        document.getElementById("name").value = "";
+        document.getElementById("modal").style.display = "flex";
+    }
+
+    function closeModal() {
+        document.getElementById("modal").style.display = "none";
+    }
+
+    function edit(id) {
+        axios.get("/category/list").then(res => {
+            const c = res.data.data.find(x => x.id === id);
+            document.getElementById("id").value = c.id;
+            document.getElementById("name").value = c.name;
+            document.getElementById("modal").style.display = "flex";
+        });
+    }
+
+    function save() {
+        const id = document.getElementById("id").value;
+        const name = document.getElementById("name").value;
+        axios.post("/category/save", { id, name }).then(() => {
+            alert("保存成功");
+            closeModal();
+            load();
+        });
+    }
+
+    function del(id) {
+        if (confirm("确定删除？")) {
+            axios.get("/category/delete", { params: { id } }).then(() => load());
+        }
+    }
+</script>
+
+</body>
+</html>

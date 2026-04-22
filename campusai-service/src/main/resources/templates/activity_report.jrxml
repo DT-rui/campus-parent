@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports 
+              http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="activity_report" pageWidth="595" pageHeight="842"
+              columnWidth="535" leftMargin="30" rightMargin="30"
+              topMargin="30" bottomMargin="30">
+
+    <parameter name="reportTitle" class="java.lang.String"/>
+    <parameter name="exportDate" class="java.lang.String"/>
+    <parameter name="logoPath" class="java.lang.String"/>
+
+    <field name="activityId" class="java.lang.Long"/>
+    <field name="activityName" class="java.lang.String"/>
+    <field name="registrationCount" class="java.lang.Integer"/>
+    <field name="activityType" class="java.lang.String"/>
+    <field name="activityStatus" class="java.lang.String"/>
+
+    <title>
+        <band height="80">
+            <!-- Logo 图片 -->
+            <image>
+                <reportElement x="0" y="5" width="60" height="60"/>
+                <imageExpression><![CDATA[$P{logoPath}]]></imageExpression>
+            </image>
+            <!-- 中文标题 -->
+            <textField>
+                <reportElement x="70" y="20" width="465" height="30"/>
+                <textElement textAlignment="Center">
+                    <font size="20" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA["活动报名统计报表"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="55" width="535" height="20"/>
+                <textElement textAlignment="Right">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA["导出日期：" + $P{exportDate}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <pageHeader>
+        <band height="35">
+            <staticText>
+                <reportElement x="0" y="5" width="70" height="25"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[活动ID]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="70" y="5" width="180" height="25"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[活动名称]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="250" y="5" width="80" height="25"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[报名人数]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="330" y="5" width="100" height="25"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[活动类型]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="430" y="5" width="105" height="25"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[活动状态]]></text>
+            </staticText>
+            <line>
+                <reportElement x="0" y="30" width="535" height="1"/>
+            </line>
+        </band>
+    </pageHeader>
+
+    <detail>
+        <band height="25">
+            <textField>
+                <reportElement x="0" y="2" width="70" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{activityId}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="70" y="2" width="180" height="20"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{activityName} != null ? $F{activityName} : ""]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="250" y="2" width="80" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{registrationCount}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="330" y="2" width="100" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{activityType} != null ? $F{activityType} : ""]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="430" y="2" width="105" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="10"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{activityStatus} != null ? $F{activityStatus} : ""]]></textFieldExpression>
+            </textField>
+            <line>
+                <reportElement x="0" y="24" width="535" height="1"/>
+            </line>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="30">
+            <textField>
+                <reportElement x="0" y="5" width="267" height="20"/>
+                <textElement>
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA["第 " + $V{PAGE_NUMBER} + " 页"]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="267" y="5" width="268" height="20"/>
+                <textElement textAlignment="Right">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA["共 " + $V{PAGE_NUMBER} + " 页"]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+</jasperReport>

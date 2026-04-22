@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>座位管理</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑}
+        body{background:#f5f7fa;padding:20px}
+        h2{margin-bottom:20px;color:#2d8cf0}
+        table{width:100%;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border-collapse:collapse}
+        th,td{padding:12px;text-align:center;border:1px solid #eee}
+        th{background:#fafafa}
+        .btn{padding:6px 12px;background:#f56c6c;color:white;border:none;border-radius:4px;cursor:pointer}
+    </style>
+</head>
+<body>
+<h2>座位管理</h2>
+<!-- 🔥 新增：操作按钮区域 -->
+<div style="margin-bottom:15px;">
+    <button class="btn" onclick="downloadTemplate()">下载导入模板</button>
+    <button class="btn" onclick="document.getElementById('fileInput').click()">批量导入座位</button>
+    <input type="file" id="fileInput" style="display:none" onchange="importSeats(this)">
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>座位编号</th>
+        <th>所属自习室ID</th>
+        <th>操作</th>
+    </tr>
+    </thead>
+    <tbody id="seatList"></tbody>
+</table>
+
+<script>
+    window.onload = loadSeats;
+
+    function loadSeats() {
+        axios.get("/seat/findAll")
+        .then(res => {
+            // 🔥 强制取出原始数据（不管是驼峰还是下划线）
+            let list = res.data.data || res.data || [];
+            let html = "";
+
+            if (list.length === 0) {
+                html = '<tr><td colspan="4" style="color:#999;padding:30px;">暂无数据</td></tr>';
+            } else {
+                list.forEach(item => {
+                    // 🔥 暴力读取：如果后端没映射，就读原始小写字段
+                    let seatNo = item.seatNo || item['seat_no'] || '-';
+                    let roomId = item.roomId || item['room_id'] || '-';
+
+                    html += `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${seatNo}</td>
+                        <td>${roomId}</td>
+                        <td><button class="btn" onclick="del(${item.id})">删除</button></td>
+                    </tr>`;
+                });
+            }
+            document.getElementById("seatList").innerHTML = html;
+        })
+        .catch(err => alert('加载失败'));
+    }
+
+    function del(id) {
+        if(!confirm("确定删除？")) return;
+        axios.delete("/seat/delete/"+id)
+        .then(res => {
+            alert(res.data.msg || '删除成功');
+            loadSeats();
+        })
+    }
+
+    // 🔥 新增：下载模板
+    function downloadTemplate() {
+        window.location.href = "/seat/downloadTemplate";
+    }
+
+    // 🔥 新增：批量导入
+    function importSeats(input) {
+        if (input.files.length === 0) return;
+        let formData = new FormData();
+        formData.append("file", input.files[0]);
+
+        axios.post("/seat/batchImport", formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        }).then(res => {
+            alert(res.data.msg || "导入成功");
+            loadSeats();
+        }).catch(err => {
+            alert("导入失败，请检查文件格式");
+        });
+    }
+</script>
+</body>
+</html>

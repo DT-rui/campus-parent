@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能助手</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        
+        .feature-card:hover { transform: translateY(-5px); }
+        
+        .feature-card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .feature-card p {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            line-height: 1.8;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+        
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: 20%;
+            text-align: right;
+        }
+        
+        .message.ai {
+            background: white;
+            color: #333;
+            margin-right: 20%;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .chat-input { display: flex; gap: 10px; }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+        }
+        
+        .chat-input input:focus { border-color: #667eea; }
+        
+        .chat-input button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 AI 智能助手</h1>
+        
+        <div class="chat-container" style="margin-bottom: 30px;">
+            <h2 style="color: #667eea; margin-bottom: 15px;">💬 智能客服机器人</h2>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input">
+                <input type="text" id="questionInput" placeholder="输入您的问题..." onkeypress="if(event.keyCode==13) sendQuestion()">
+                <button onclick="sendQuestion()">发送</button>
+            </div>
+        </div>
+        
+        <div class="features">
+            <div class="feature-card">
+                <h2>🍽️ 菜品智能推荐</h2>
+                <p>根据您的历史订单和口味偏好，为您推荐今日菜品</p>
+                <button class="btn" id="recommendBtn" onclick="getRecommendation()">获取推荐</button>
+                <div class="result-box" id="recommendationResult" style="display:none;"></div>
+            </div>
+            
+            <div class="feature-card">
+                <h2>📊 营养健康分析</h2>
+                <p>分析您一周的饮食记录，生成营养报告和健康建议</p>
+                <button class="btn" id="nutritionBtn" onclick="getNutritionAnalysis()">开始分析</button>
+                <div class="result-box" id="nutritionResult" style="display:none;"></div>
+            </div>
+            
+            <div class="feature-card">
+                <h2>📌 活动智能摘要</h2>
+                <p>自动提取活动海报关键信息，生成一句话摘要</p>
+                <div style="margin-bottom: 15px;">
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="text" id="activityKeywordInput" placeholder="输入活动关键字（如：篮球、音乐节）" style="flex: 1; padding: 10px; border: 2px solid #e0e0e0; border-radius: 10px;" onkeypress="if(event.keyCode==13) searchActivity()">
+                        <button class="btn" id="searchActivityBtn" style="width: auto;" onclick="searchActivity()">搜索</button>
+                    </div>
+                    <div id="activitySelectContainer" style="display: none;">
+                        <select id="activitySelect" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1em;" onchange="onActivitySelected()">
+                            <option value="">-- 请选择活动 --</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn" id="summaryBtn" style="width: 100%; display: none;" onclick="getActivitySummary()">生成摘要</button>
+                <div class="result-box" id="summaryResult" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/ai';
+        const token = localStorage.getItem('campusai_token');
+        
+        // 添加消息到聊天框
+        function addMessage(type, content) {
+            const container = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + type;
+            messageDiv.textContent = content;
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 页面加载时显示欢迎消息
+        addMessage('ai', '👋 你好！我是校园AI助手，可以帮你解答校园问题、推荐菜品、分析营养等。请问有什么可以帮你的？');
+
+        // 发送问题
+        function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            if (!question) return;
+
+            addMessage('user', question);
+            input.value = '';
+
+            axios.post(API_BASE + '/ask', { question: question })
+                .then(response => {
+                    if (response.data.code === 200) {
+                        addMessage('ai', response.data.data);
+                    } else {
+                        addMessage('ai', '❌ ' + response.data.msg);
+                    }
+                })
+                .catch(error => {
+                    addMessage('ai', '❌ 请求失败：' + error.message);
+                });
+        }
+
+        // 获取菜品推荐
+        function getRecommendation() {
+            const btn = document.getElementById('recommendBtn');
+            btn.disabled = true;
+            btn.textContent = '加载中...';
+
+            axios.get(API_BASE + '/recommend-dish', {
+                headers: { 'Authorization': token }
+            })
+            .then(response => {
+                const resultBox = document.getElementById('recommendationResult');
+                resultBox.style.display = 'block';
+                if (response.data.code === 200) {
+                    resultBox.textContent = response.data.data;
+                } else {
+                    resultBox.textContent = '❌ ' + response.data.msg;
+                }
+            })
+            .catch(error => {
+                document.getElementById('recommendationResult').style.display = 'block';
+                document.getElementById('recommendationResult').textContent = '❌ 请求失败：' + error.message;
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = '获取推荐';
+            });
+        }
+
+        // 营养分析
+        function getNutritionAnalysis() {
+            const btn = document.getElementById('nutritionBtn');
+            btn.disabled = true;
+            btn.textContent = '分析中...';
+
+            axios.get(API_BASE + '/nutrition-analysis', {
+                headers: { 'Authorization': token }
+            })
+            .then(response => {
+                const resultBox = document.getElementById('nutritionResult');
+                resultBox.style.display = 'block';
+                if (response.data.code === 200) {
+                    resultBox.textContent = response.data.data;
+                } else {
+                    resultBox.textContent = '❌ ' + response.data.msg;
+                }
+            })
+            .catch(error => {
+                document.getElementById('nutritionResult').style.display = 'block';
+                document.getElementById('nutritionResult').textContent = '❌ 请求失败：' + error.message;
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = '开始分析';
+            });
+        }
+
+        // 搜索活动
+        function searchActivity() {
+            const keyword = document.getElementById('activityKeywordInput').value.trim();
+            if (!keyword) {
+                alert('请输入搜索关键字');
+                return;
+            }
+
+            const btn = document.getElementById('searchActivityBtn');
+            btn.disabled = true;
+            btn.textContent = '搜索中...';
+
+            axios.get('/activity/search', {
+                params: { keyword: keyword }
+            })
+            .then(response => {
+                if (response.data.code === 200) {
+                    const activities = response.data.data;
+                    const select = document.getElementById('activitySelect');
+                    select.innerHTML = '<option value="">-- 请选择活动 --</option>';
+
+                    if (activities.length === 0) {
+                        alert('未找到相关活动');
+                        document.getElementById('activitySelectContainer').style.display = 'none';
+                        document.getElementById('summaryBtn').style.display = 'none';
+                    } else {
+                        activities.forEach(activity => {
+                            const option = document.createElement('option');
+                            option.value = activity.id;
+                            option.textContent = activity.name;
+                            option.dataset.content = activity.content || '';
+                            select.appendChild(option);
+                        });
+                        document.getElementById('activitySelectContainer').style.display = 'block';
+                        document.getElementById('summaryBtn').style.display = 'none';
+                    }
+                } else {
+                    alert('搜索失败：' + response.data.msg);
+                }
+            })
+            .catch(error => {
+                alert('搜索请求失败：' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = '搜索';
+            });
+        }
+
+        // 活动选择改变时
+        function onActivitySelected() {
+            const select = document.getElementById('activitySelect');
+            const summaryBtn = document.getElementById('summaryBtn');
+            if (select.value) {
+                summaryBtn.style.display = 'block';
+            } else {
+                summaryBtn.style.display = 'none';
+            }
+        }
+
+        // 活动摘要
+        function getActivitySummary() {
+            const select = document.getElementById('activitySelect');
+            const activityId = select.value;
+            if (!activityId) {
+                alert('请先搜索并选择活动');
+                return;
+            }
+
+            const btn = document.getElementById('summaryBtn');
+            btn.disabled = true;
+            btn.textContent = '生成中...';
+
+            axios.get(API_BASE + '/activity-summary/' + activityId)
+            .then(response => {
+                const resultBox = document.getElementById('summaryResult');
+                resultBox.style.display = 'block';
+                if (response.data.code === 200) {
+                    resultBox.textContent = response.data.data;
+                } else {
+                    resultBox.textContent = '❌ ' + response.data.msg;
+                }
+            })
+            .catch(error => {
+                document.getElementById('summaryResult').style.display = 'block';
+                document.getElementById('summaryResult').textContent = '❌ 请求失败：' + error.message;
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = '生成摘要';
+            });
+        }
+
+    </script>
+</body>
+</html>

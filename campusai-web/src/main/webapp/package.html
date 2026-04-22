@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>套餐管理 - 校园智慧服务平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #f5f7fa;
+            color: #333;
+        }
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #1f2329;
+        }
+        .search-bar {
+            background: white;
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .btn {
+            padding: 8px 16px;
+            background: #2d8cf0;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .btn:hover {
+            background: #1e77d1;
+        }
+        .btn-danger {
+            background: #f56c6c;
+        }
+        .btn-danger:hover {
+            background: #e04a4a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #e8e8e8;
+        }
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #1f2329;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .pagination {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .pagination button {
+            padding: 6px 12px;
+            border: 1px solid #dcdfe6;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .pagination button.active {
+            background: #2d8cf0;
+            color: white;
+            border-color: #2d8cf0;
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .modal-body {
+            background: white;
+            padding: 30px;
+            width: 520px;
+            border-radius: 8px;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.15);
+        }
+        .modal-body h3 {
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .btn-group {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .dish-tag {
+            display: inline-block;
+            background: #e8f3ff;
+            color: #2d8cf0;
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin-right: 8px;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        /* 🔥 修复多选框高度 */
+        #dishIds {
+            width: 100%;
+            height: 160px;
+            padding: 8px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-title">套餐管理</div>
+<div class="search-bar">
+    <button class="btn" onclick="showAdd()">新增套餐</button>
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>套餐名称</th>
+        <th>价格</th>
+        <th>状态</th>
+        <th>包含菜品</th>
+        <th>操作</th>
+    </tr>
+    </thead>
+    <tbody id="package-tbody"></tbody>
+</table>
+
+<div class="pagination" id="pagination"></div>
+
+<div class="modal" id="modal">
+    <div class="modal-body">
+        <h3 id="modal-title">新增套餐</h3>
+        <input type="hidden" id="id">
+
+        <div class="form-group">
+            <label>套餐名称</label>
+            <input type="text" id="name" placeholder="请输入套餐名称">
+        </div>
+
+        <div class="form-group">
+            <label>套餐价格</label>
+            <input type="number" step="0.01" id="price" placeholder="请输入套餐价格">
+        </div>
+
+        <div class="form-group">
+            <label>选择菜品（按住 Ctrl 多选）</label>
+            <select id="dishIds" multiple></select>
+        </div>
+
+        <div class="form-group">
+            <label>状态（1=上架 0=下架）</label>
+            <input type="number" id="status" value="1">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn" onclick="closeModal()">取消</button>
+            <button class="btn" onclick="savePackage()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+    let currentPage = 1;
+    const pageSize = 10;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadPackageList();
+        loadAllDishes();
+    });
+
+    // 加载套餐列表
+    function loadPackageList() {
+        axios.get('/package/list', {
+            params: { pageNum: currentPage, pageSize: pageSize }
+        }).then(res => {
+            const data = res.data.data;
+            const list = data.list || data.rows || [];
+            const total = data.total || list.length;
+
+            const tbody = document.getElementById('package-tbody');
+            tbody.innerHTML = list.map(item => {
+                let dishHtml = "";
+                if (item.dishList && item.dishList.length > 0) {
+                    dishHtml = item.dishList.map(d => `<span class='dish-tag'>${d.name}</span>`).join('');
+                }
+                return `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>${item.name}</td>
+                    <td>${item.price}</td>
+                    <td>${item.status == 1 ? '上架' : '下架'}</td>
+                    <td>${dishHtml}</td>
+                    <td>
+                        <button onclick="editPackage(${item.id})" class="btn">修改</button>
+                        <button onclick="deletePackage(${item.id})" class="btn btn-danger">删除</button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            renderPagination(total);
+        });
+    }
+
+    // 加载菜品
+    function loadAllDishes() {
+        axios.get('/dish/page', { params: { page:1, pageSize:100 } }).then(res => {
+            const dishList = res.data.data.rows || [];
+            const sel = document.getElementById('dishIds');
+            sel.innerHTML = dishList.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+        });
+    }
+
+    // 分页
+    function renderPagination(total) {
+        const totalPage = Math.ceil(total / pageSize);
+        const p = document.getElementById('pagination');
+        p.innerHTML = `
+            <button onclick="goPage(1)" ${currentPage==1?'disabled':''}>首页</button>
+            <button onclick="goPage(${currentPage-1})" ${currentPage==1?'disabled':''}>上一页</button>
+            <button class="active">${currentPage}</button>
+            <button onclick="goPage(${currentPage+1})" ${currentPage>=totalPage?'disabled':''}>下一页</button>
+            <button onclick="goPage(${totalPage})" ${currentPage>=totalPage?'disabled':''}>尾页</button>
+            <span>共 ${total} 条</span>
+        `;
+    }
+
+    function goPage(page) {
+        currentPage = page;
+        loadPackageList();
+    }
+
+    // 新增
+    function showAdd() {
+        document.getElementById('modal').style.display = 'flex';
+        document.getElementById('modal-title').innerText = '新增套餐';
+        document.getElementById('id').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('price').value = '';
+        document.getElementById('status').value = 1;
+        document.getElementById('dishIds').selectedIndex = -1;
+    }
+
+    // 修改
+    function editPackage(id) {
+        axios.get('/package/get/' + id).then(res => {
+            const pkg = res.data.data;
+            document.getElementById('modal-title').innerText = '修改套餐';
+            document.getElementById('id').value = pkg.id;
+            document.getElementById('name').value = pkg.name;
+            document.getElementById('price').value = pkg.price;
+            document.getElementById('status').value = pkg.status;
+
+            // 自动选中菜品
+            const dishIds = (pkg.dishList || []).map(d => d.id);
+            const opts = document.getElementById('dishIds').options;
+            for (let opt of opts) {
+                opt.selected = dishIds.includes(Number(opt.value));
+            }
+
+            document.getElementById('modal').style.display = 'flex';
+        });
+    }
+
+    // 关闭弹窗
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+    }
+
+    // 保存
+    function savePackage() {
+        const id = document.getElementById('id').value;
+        const name = document.getElementById('name').value;
+        const price = document.getElementById('price').value;
+        const status = document.getElementById('status').value;
+        const dishIds = Array.from(document.getElementById('dishIds').selectedOptions).map(o => o.value);
+
+        if (!name || !price) {
+            alert("请填写完整信息");
+            return;
+        }
+
+        const params = new URLSearchParams();
+        if (id) params.append('id', id);
+        params.append('name', name);
+        params.append('price', price);
+        params.append('merchantId', 1);
+        params.append('status', status);
+        params.append('dishIds', dishIds.join(','));
+
+        const url = id ? "/package/update" : "/package/add";
+
+        axios.post(url, params).then(() => {
+            alert("保存成功！");
+            closeModal();
+            loadPackageList();
+        });
+    }
+
+    // 删除
+    function deletePackage(id) {
+        if (!confirm("确定删除？")) return;
+        axios.delete('/package/delete/' + id).then(() => {
+            alert("删除成功！");
+            loadPackageList();
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>预约记录</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑}
+        body{background:#f5f7fa;padding:20px}
+        h2{margin-bottom:20px;color:#2d8cf0}
+        table{width:100%;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border-collapse:collapse}
+        th,td{padding:12px;text-align:center;border:1px solid #eee}
+        th{background:#fafafa}
+    </style>
+</head>
+<body>
+<h2>预约记录</h2>
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>座位ID</th>
+        <th>用户ID</th>
+        <th>开始时间</th>
+        <th>结束时间</th>
+    </tr>
+    </thead>
+    <tbody id="recordList"></tbody>
+</table>
+
+<script>
+    window.onload = loadRecords;
+
+    function loadRecords() {
+        axios.get("/reservation/findAll")
+        .then(res => {
+            let list = res.data.data || res.data || [];
+            let html = "";
+
+            if(list.length === 0){
+                html = '<tr><td colspan="5">暂无预约记录</td></tr>';
+            }else{
+                list.forEach(item => {
+                    // 🔥 修复：处理 LocalDateTime，直接显示原始字符串，如果为空则显示 '-'
+                    let start = item.startTime || item.start_time || '-';
+                    let end = item.endTime || item.end_time || '-';
+
+                    html += `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${item.seatId || item.seat_id || '-'}</td>
+                        <td>${item.userId || item.user_id || '-'}</td>
+                        <td>${start}</td>
+                        <td>${end}</td>
+                    </tr>`;
+                });
+            }
+            document.getElementById("recordList").innerHTML = html;
+        })
+        .catch(err => alert('加载预约记录失败'));
+    }
+</script>
+</body>
+</html>

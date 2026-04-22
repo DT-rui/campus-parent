@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>自习室管理 - CampusAI</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑}
+        body {background:#f5f7fa;padding:20px;min-height:100vh;}
+        .container {max-width:100%;margin:0 auto;}
+        h1 {margin-bottom:20px;color:#2d8cf0;font-size:22px;}
+        .btn {padding:8px 16px;background:#2d8cf0;color:white;border:none;border-radius:5px;cursor:pointer;margin-right:10px;transition:background 0.2s;}
+        .btn:hover {background:#1e77d1;}
+        .btn-danger {background:#f56c6c}
+        .btn-danger:hover {background:#e04a4a}
+        .btn-cancel {background:#909399}
+        .search-bar {display:flex;align-items:center;gap:15px;margin-bottom:20px;background:white;padding:15px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.05);}
+        .search-item {display:flex;align-items:center;gap:8px;}
+        .search-item label {font-size:14px;color:#606266;}
+        .search-item input {padding:8px 12px;border:1px solid #dcdfe6;border-radius:5px;font-size:14px;min-width:200px;}
+        table {width:100%;border-collapse:collapse;margin-top:20px;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.05);}
+        th,td {border:1px solid #eee;padding:14px;text-align:center;}
+        th {background:#fafafa;font-weight:bold;color:#333;}
+        tr:hover {background:#f8f9fa;}
+        .modal {position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;justify-content:center;align-items:center;z-index:999;}
+        .modal-body {background:white;padding:40px 50px;width:500px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15);}
+        .modal-body h3 {margin-bottom:25px;color:#333;font-size:20px;}
+        .form-group {margin-bottom:20px;}
+        .form-group label {display:block;margin-bottom:8px;color:#606266;font-size:14px;}
+        .form-group input {width:100%;padding:12px 15px;border:1px solid #dcdfe6;border-radius:6px;font-size:14px;}
+        .form-group input:focus {outline:none;border-color:#2d8cf0;}
+        .btn-group {margin-top:30px;display:flex;gap:15px;justify-content:flex-end;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>自习室管理</h1>
+
+    <div class="search-bar">
+        <div class="search-item">
+            <label>自习室名称：</label>
+            <input id="searchName" placeholder="请输入自习室名称">
+        </div>
+        <button class="btn" onclick="loadStudyRooms()">查询</button>
+        <button class="btn btn-cancel" onclick="resetSearch()">重置</button>
+        <button class="btn" onclick="showAdd()" style="margin-left:auto">新增自习室</button>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>自习室名称</th>
+            <th>位置</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody id="studyroom-tbody"></tbody>
+    </table>
+
+    <div class="modal" id="modal">
+        <div class="modal-body">
+            <h3>自习室信息</h3>
+            <input id="id" type="hidden">
+
+            <div class="form-group">
+                <label>自习室名称</label>
+                <input id="name" placeholder="请输入自习室名称" required>
+            </div>
+            <div class="form-group">
+                <label>位置</label>
+                <input id="location" placeholder="请输入自习室位置" required>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn" onclick="save()">保存</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const modal = document.getElementById('modal');
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStudyRooms();
+    });
+
+    function loadStudyRooms() {
+        const name = document.getElementById('searchName').value.trim();
+        axios.get('/studyRoom/findAll')
+        .then(res => {
+            let list = res.data.data || [];
+            const tbody = document.getElementById('studyroom-tbody');
+
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="color:#999;padding:30px;">暂无数据</td></tr>';
+                return;
+            }
+
+            if (name) {
+                list = list.filter(room => room.name && room.name.includes(name));
+            }
+
+            tbody.innerHTML = list.map(item => `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>${item.name || '-'}</td>
+                    <td>${item.location || '-'}</td>
+                    <td>
+                        <button onclick='editStudyRoom(${JSON.stringify(item).replace(/'/g, "&#39;")})' class='btn'>修改</button>
+                        <button onclick='deleteStudyRoom(${item.id})' class='btn btn-danger'>删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        })
+    }
+
+    function resetSearch() {
+        document.getElementById('searchName').value = '';
+        loadStudyRooms();
+    }
+
+    function showAdd() {
+        document.getElementById('id').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('location').value = '';
+        modal.style.display = 'flex';
+    }
+
+    function editStudyRoom(room) {
+        document.getElementById('id').value = room.id;
+        document.getElementById('name').value = room.name;
+        document.getElementById('location').value = room.location;
+        modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    // ==============================
+    // 🔥 🔥 🔥 完全适配你后端！！！
+    // ==============================
+    function save() {
+        const id = document.getElementById('id').value;
+        const name = document.getElementById('name').value.trim();
+        const location = document.getElementById('location').value.trim();
+
+        if (!name || !location) {
+            alert('请填写完整信息');
+            return;
+        }
+
+        const data = { id: id ? Number(id) : null, name, location };
+
+        // 有 id → 修改（PUT）
+        if (id) {
+            axios.put('/studyRoom/update', data)
+            .then(res => {
+                alert(res.data.msg);
+                closeModal();
+                loadStudyRooms();
+            });
+        }
+        // 无 id → 新增（POST）
+        else {
+            axios.post('/studyRoom/add', data)
+            .then(res => {
+                alert(res.data.msg);
+                closeModal();
+                loadStudyRooms();
+            });
+        }
+    }
+
+    function deleteStudyRoom(id) {
+        if (!confirm('确定删除？')) return;
+        axios.delete('/studyRoom/delete/' + id)
+        .then(res => {
+            alert(res.data.msg);
+            loadStudyRooms();
+        });
+    }
+
+    window.onclick = function(event) {
+        if (event.target == modal) closeModal();
+    }
+</script>
+</body>
+</html>

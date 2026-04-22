@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>菜品管理</title>
+    <style>
+        * {margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑}
+        body {background:#ffffff;padding:20px;min-height:100vh;margin:0;color:#333}
+        .container {max-width:100%;margin:0 auto}
+        h1 {margin-bottom:20px;color:#333}
+        .btn {padding:8px 16px;background:#2d8cf0;color:white;border:none;border-radius:5px;cursor:pointer;margin-right:10px;transition:background 0.2s}
+        .btn:hover {background:#1e77d1}
+        .btn-danger {background:#f56c6c}
+        .btn-danger:hover {background:#e04a4a}
+        .btn-cancel {background:#909399}
+        .search-bar {display:flex;align-items:center;gap:15px;margin-bottom:20px;background:#ffffff;padding:15px;border-radius:8px;border:1px solid #e8e8e8}
+        .search-item {display:flex;align-items:center;gap:8px}
+        .search-item label {font-size:14px;color:#606266}
+        .search-item input, .search-item select {padding:8px 12px;border:1px solid #dcdfe6;border-radius:5px;font-size:14px;background:#fff}
+        table {width:100%;border-collapse:collapse;margin-top:20px;background:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e8e8e8}
+        th,td {border:1px solid #e8e8e8;padding:14px;text-align:center}
+        th {background:#fafafa;font-weight:bold;color:#333}
+        tr:hover {background:#f5f7fa}
+        .pagination {display:flex;justify-content:center;align-items:center;gap:10px;margin-top:20px}
+        .pagination button {padding:6px 12px;border:1px solid #dcdfe6;background:#ffffff;border-radius:4px;cursor:pointer;color:#333}
+        .pagination button.active {background:#2d8cf0;color:white;border-color:#2d8cf0}
+        .pagination button:disabled {cursor:not-allowed;opacity:0.5}
+        .modal {position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;justify-content:center;align-items:center;z-index:999}
+        .modal-body {background:#ffffff;padding:40px 50px;width:500px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15)}
+        .modal-body h3 {margin-bottom:25px;color:#333;font-size:20px}
+        .form-group {margin-bottom:20px}
+        .form-group label {display:block;margin-bottom:8px;color:#606266;font-size:14px}
+        .form-group input {width:100%;padding:12px 15px;border:1px solid #dcdfe6;border-radius:6px;font-size:14px;background:#fff}
+        .form-group input:focus {outline:none;border-color:#2d8cf0}
+        .btn-group {margin-top:30px;display:flex;gap:15px;justify-content:flex-end}
+
+        .dish-img {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .dish-img:hover {
+            transform: scale(1.05);
+        }
+
+        #previewLayer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            cursor: pointer;
+        }
+        #previewBigImg {
+            max-width: 90%;
+            max-height: 90%;
+            border: 6px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>菜品管理</h1>
+
+    <div class="search-bar">
+        <div class="search-item">
+            <label>菜品名：</label>
+            <input id="searchName" placeholder="请输入菜品名">
+        </div>
+        <div class="search-item">
+            <label>状态：</label>
+            <select id="searchStatus">
+                <option value="">全部</option>
+                <option value="1">启用</option>
+                <option value="0">禁用</option>
+            </select>
+        </div>
+        <button class="btn" onclick="loadDishList(1)">查询</button>
+        <button class="btn btn-cancel" onclick="resetSearch()">重置</button>
+        <button class="btn" onclick="showAdd()" style="margin-left:auto">新增菜品</button>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>图片</th>
+            <th>菜品名</th>
+            <th>价格</th>
+            <th>状态</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody id="dish-tbody"></tbody>
+    </table>
+
+    <div class="pagination" id="pagination"></div>
+
+    <div class="modal" id="modal">
+        <div class="modal-body">
+            <h3>菜品信息</h3>
+            <input id="id" type="hidden">
+
+            <div class="form-group">
+                <label>菜品名</label>
+                <input id="name" placeholder="请输入菜品名称" required>
+            </div>
+            <div class="form-group">
+                <label>价格</label>
+                <input id="price" type="number" step="0.01" placeholder="价格" required>
+            </div>
+
+            <div class="form-group">
+                <label>菜品图片</label>
+                <input type="file" id="picFile" onchange="previewPic()">
+                <img id="previewImg" style="width:100%;height:auto;border-radius:6px;">
+            </div>
+
+            <div class="form-group">
+                <label>状态</label>
+                <input id="status" type="number" min="0" max="1" value="1" placeholder="1启用 0禁用">
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn" onclick="save()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="previewLayer" onclick="closePreview()">
+        <img id="previewBigImg">
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script>
+    let currentPage = 1;
+    const pageSize = 10;
+    const defaultImg = '/images/default.png';
+    const previewLayer = document.getElementById('previewLayer');
+    const previewBigImg = document.getElementById('previewBigImg');
+    const modal = document.getElementById('modal');
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadDishList(1);
+    });
+
+    function loadDishList(page = 1) {
+        currentPage = page;
+        const name = document.getElementById('searchName').value.trim();
+        const status = document.getElementById('searchStatus').value;
+        axios.get('/dish/page', {
+            params: {name, status, page, pageSize}
+        }).then(res => {
+            const {total, rows} = res.data.data;
+            const tbody = document.getElementById('dish-tbody');
+
+            tbody.innerHTML = rows.map(item => {
+                let imgSrc = item.image ? `/upload/${item.image}` : defaultImg;
+                let imgSrcWithStamp = imgSrc + '?t=' + Date.now();
+                return `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>
+                        <img src="${imgSrcWithStamp}"
+                             class="dish-img"
+                             onclick="showPreview('${imgSrcWithStamp}')"
+                             alt="菜品图片"
+                             onerror="this.onerror=null;this.src='${defaultImg}';">
+                    </td>
+                    <td>${item.name}</td>
+                    <td>${item.price}</td>
+                    <td>${item.status === 1 ? '启用' : '禁用'}</td>
+                    <td>
+                        <button onclick='editDish(${item.id})' class='btn'>修改</button>
+                        <button onclick='deleteDish(${item.id})' class='btn btn-danger'>删除</button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+            renderPagination(total, page);
+        });
+    }
+
+    function showPreview(imgUrl) {
+        if (modal.style.display === 'flex') return;
+        previewBigImg.src = imgUrl;
+        previewLayer.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closePreview() {
+        previewLayer.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    function renderPagination(total, page) {
+        const totalPage = Math.ceil(total / pageSize);
+        const p = document.getElementById('pagination');
+        p.innerHTML = `
+            <button onclick="loadDishList(${page-1})" ${page<=1?'disabled':''}>上一页</button>
+            ${Array.from({length: totalPage}, (_, i) => `
+            <button onclick="loadDishList(${i+1})" ${page === i+1 ? 'class=active' : ''}>${i+1}</button>
+            `).join('')}
+            <button onclick="loadDishList(${page+1})" ${page>=totalPage?'disabled':''}>下一页</button>
+            <span>共 ${total} 条</span>
+        `;
+    }
+
+    function resetSearch() {
+        document.getElementById('searchName').value = '';
+        document.getElementById('searchStatus').value = '';
+        loadDishList(1);
+    }
+
+    function showAdd() {
+        document.getElementById('id').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('price').value = '';
+        document.getElementById('status').value = 1;
+        document.getElementById('previewImg').src = '';
+        document.getElementById('picFile').value = '';
+        modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    function previewPic() {
+        const file = document.getElementById('picFile').files[0];
+        if (file) {
+            document.getElementById('previewImg').src = URL.createObjectURL(file);
+        }
+    }
+
+    function editDish(id) {
+        axios.get('/dish/getById', {params: {id}}).then(res => {
+            const d = res.data.data;
+            document.getElementById('id').value = d.id;
+            document.getElementById('name').value = d.name;
+            document.getElementById('price').value = d.price;
+            document.getElementById('status').value = d.status;
+            let imgSrc = d.image ? `/upload/${d.image}?t=${Date.now()}` : defaultImg;
+            document.getElementById('previewImg').src = imgSrc;
+            modal.style.display = 'flex';
+        });
+    }
+
+async function save() {
+    const token = localStorage.getItem('campusai_token');
+    const id = document.getElementById('id').value.trim();
+    const name = document.getElementById('name').value.trim();
+    const price = document.getElementById('price').value.trim();
+    const status = document.getElementById('status').value.trim();
+    const picFile = document.getElementById('picFile').files[0];
+
+    if (!name || !price) {
+        alert('请填写菜品名称和价格');
+        return;
+    }
+
+    let imagePath = null;
+
+    // 1. 如果有图片，先上传
+    if (picFile) {
+        try {
+            const formData = new FormData();
+            formData.append('file', picFile);
+            const uploadRes = await axios.post('/upload/image', formData, {
+                headers: { 'Content-Type': 'multipart/form-data', ...(token ? { 'Authorization': token } : {}) }
+            });
+            if (uploadRes.data.code === 200) {
+                imagePath = uploadRes.data.data;
+            } else {
+                alert('图片上传失败：' + (uploadRes.data.msg || '未知错误'));
+                return;
+            }
+        } catch (err) {
+            console.error(err);
+            alert('图片上传失败，请重试');
+            return;
+        }
+    }
+
+    // 2. 提交菜品信息
+    const params = new URLSearchParams();
+    if (id) params.append('id', id);
+    params.append('name', name);
+    params.append('price', price);
+    params.append('status', status);
+    if (imagePath) params.append('image', imagePath);
+
+    const headers = token ? { 'Authorization': token } : {};
+
+    axios.post('/dish/save', params, { headers })
+    .then(res => {
+        // 明确判断后端返回的业务状态码
+        if (res.data.code === 200) {
+            alert('保存成功！');
+            closeModal();
+            loadDishList(currentPage);
+        } else {
+            alert('保存失败：' + (res.data.msg || '请查看控制台'));
+            console.error('后端返回错误:', res.data);
+        }
+    })
+    .catch(err => {
+        console.error('网络或服务器异常:', err);
+        alert('保存失败：网络错误或服务器异常(F12查看详情)');
+    });
+}
+
+    // ========== 【删除功能】 ==========
+function deleteDish(id) {
+    if (!confirm("确定要删除这个菜品吗？")) return;
+
+    axios.get('/dish/delete?id=' + id)
+    .then(res => {
+        alert("删除成功！");
+        loadDishList(currentPage);
+    })
+    .catch(err => {
+        alert("删除失败");
+        console.error(err);
+    });
+}
+</script>
+</body>
+</html>
