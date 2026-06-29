@@ -46,7 +46,7 @@ public class AiAssistantServiceImpl implements AiAssistantService {
 
     // ==================== 通义千问 API 配置 ====================
     //  配置 API Key
-    private static final String DASHSCOPE_API_KEY = "sk-317e1572f26848b5bfc56c99aabc3adb";
+    private static final String DASHSCOPE_API_KEY = "sk-xxxxx";
     private static final String DASHSCOPE_API_URL = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation";
     // ==========================================================
 
